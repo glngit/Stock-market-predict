@@ -1,0 +1,2 @@
+Timestamp,Ticker,Current_Price,Prediction,Confidence,Entry_Price,Stop_Loss,Target_1,Target_2,RR_Ratio,Trade_Quality,Trend,RSI,Sentiment,Volume_Trend
+2026-01-20T00:52:59.917783,RELIANCE.NS,$1413.60,SIDEWAYS,51.2%,$1413.60,$1461.88,$1317.04,$1268.76,2.0:1,ACCEPTABLE,SIDEWAYS,26.5,NEUTRAL,INCREASING
