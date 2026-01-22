@@ -26,16 +26,18 @@ logger = logging.getLogger(__name__)
 class StockPredictionSystem:
     """Main orchestrator for stock prediction system."""
     
-    def __init__(self, ticker: str, period: str = '10y'):
+    def __init__(self, ticker: str, period: str = '5d', interval: str = '1h'):
         """
-        Initialize the prediction system.
+        Initialize the prediction system for INTRADAY TRADING.
         
         Args:
             ticker: Stock symbol (e.g., 'AAPL')
-            period: Data period (e.g., '5y', '10y')
+            period: Time period for intraday (e.g., '5d', '1mo') - default 5 days
+            interval: Candle interval ('1m', '5m', '15m', '1h') - default 1 hour
         """
         self.ticker = ticker.upper()
         self.period = period
+        self.interval = interval
         self.results = {}
         self.deep_analysis = False  # Enable deep thinking mode
     
@@ -66,7 +68,7 @@ class StockPredictionSystem:
                 print("[1/6] Loading historical data...")
             
             loader = StockDataLoader(self.ticker)
-            df, success = loader.fetch_data(self.period)
+            df, success = loader.fetch_data(self.period, self.interval)
             
             if not success or df is None:
                 print(f"❌ Failed to load data for {self.ticker}")
@@ -234,12 +236,12 @@ class StockPredictionSystem:
         print("TREND ANALYSIS")
         print(f"{'-'*70}")
         print(f"Trend Direction:      {trend['trend']}")
+        print(f"Price vs EMA(5):      {'ABOVE' if trend['price_above_ema5'] else 'BELOW'}")
+        print(f"Price vs EMA(10):     {'ABOVE' if trend['price_above_ema10'] else 'BELOW'}")
         print(f"Price vs EMA(20):     {'ABOVE' if trend['price_above_ema20'] else 'BELOW'}")
-        print(f"Price vs EMA(50):     {'ABOVE' if trend['price_above_ema50'] else 'BELOW'}")
-        print(f"Price vs EMA(200):    {'ABOVE' if trend['price_above_ema200'] else 'BELOW'}")
+        print(f"EMA(5):               ${trend['ema_5']:.2f}")
+        print(f"EMA(10):              ${trend['ema_10']:.2f}")
         print(f"EMA(20):              ${trend['ema_20']:.2f}")
-        print(f"EMA(50):              ${trend['ema_50']:.2f}")
-        print(f"EMA(200):             ${trend['ema_200']:.2f}\n")
         
         # Momentum Analysis
         momentum = r['momentum']
@@ -350,7 +352,7 @@ class StockPredictionSystem:
 
 
 def main():
-    """Main entry point."""
+    """Main entry point for INTRADAY trading analysis."""
     
     try:
         # Get stock ticker from user
@@ -363,13 +365,18 @@ def main():
             print("❌ No ticker provided")
             return
         
-        # Get optional period
-        period = "10y"
+        # Get optional period (default: 5d for intraday)
+        period = "5d"
         if len(sys.argv) > 2:
             period = sys.argv[2]
         
+        # Get optional interval (default: 1h for intraday)
+        interval = "1h"
+        if len(sys.argv) > 3:
+            interval = sys.argv[3]
+        
         # Run analysis
-        system = StockPredictionSystem(ticker, period=period)
+        system = StockPredictionSystem(ticker, period=period, interval=interval)
         results = system.run_analysis(verbose=True)
         
         if results:

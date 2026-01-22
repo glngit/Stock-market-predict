@@ -1,0 +1,2 @@
+{"ticker": "TEST", "timestamp": "2026-01-22T08:18:47.268298", "prediction": "BULLISH", "price": 100.0, "target1": 105.0, "target2": 110.0, "stop_loss": 95.0, "confidence": 65.0, "reasoning": "System test prediction", "id": "TEST_20260122_081847", "saved_at": "2026-01-22T08:18:47.268363"}
+{"ticker": "TEST", "timestamp": "2026-01-22T08:41:47.722464", "prediction": "BULLISH", "price": 100.0, "target1": 105.0, "target2": 110.0, "stop_loss": 95.0, "confidence": 65.0, "reasoning": "System test prediction", "id": "TEST_20260122_084147", "saved_at": "2026-01-22T08:41:47.722506"}

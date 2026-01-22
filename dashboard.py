@@ -169,10 +169,11 @@ if 'results' in st.session_state:
     sentiment = r['sentiment']
     
     with col1:
-        st.write("**Trend**")
+        st.write("**Trend (Intraday)**")
         st.success(trend['trend'])
+        st.write(f"EMA5: ${trend['ema_5']:.2f}")
+        st.write(f"EMA10: ${trend['ema_10']:.2f}")
         st.write(f"EMA20: ${trend['ema_20']:.2f}")
-        st.write(f"EMA50: ${trend['ema_50']:.2f}")
     
     with col2:
         st.write("**Momentum**")

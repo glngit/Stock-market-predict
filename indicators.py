@@ -89,29 +89,30 @@ class TechnicalIndicators:
         return obv
     
     def calculate_all_indicators(self) -> Dict:
-        """Calculate all required indicators."""
+        """Calculate all required indicators (INTRADAY optimized)."""
         try:
+            # Shorter periods for intraday trading
+            self.indicators['ema_5'] = self.calculate_ema(5)
+            self.indicators['ema_10'] = self.calculate_ema(10)
             self.indicators['ema_20'] = self.calculate_ema(20)
-            self.indicators['ema_50'] = self.calculate_ema(50)
-            self.indicators['ema_200'] = self.calculate_ema(200)
             
-            self.indicators['rsi'] = self.calculate_rsi(14)
+            self.indicators['rsi'] = self.calculate_rsi(9)  # Shorter RSI period for intraday
             
-            macd, signal, histogram = self.calculate_macd()
+            macd, signal, histogram = self.calculate_macd(fast=5, slow=13, signal=5)  # Intraday MACD
             self.indicators['macd'] = macd
             self.indicators['macd_signal'] = signal
             self.indicators['macd_histogram'] = histogram
             
-            upper_bb, middle_bb, lower_bb = self.calculate_bollinger_bands()
+            upper_bb, middle_bb, lower_bb = self.calculate_bollinger_bands(period=14, std_dev=2)
             self.indicators['bb_upper'] = upper_bb
             self.indicators['bb_middle'] = middle_bb
             self.indicators['bb_lower'] = lower_bb
             
-            self.indicators['atr'] = self.calculate_atr(14)
-            self.indicators['volume_ma'] = self.calculate_volume_ma(20)
+            self.indicators['atr'] = self.calculate_atr(9)  # Shorter ATR for intraday
+            self.indicators['volume_ma'] = self.calculate_volume_ma(10)
             self.indicators['obv'] = self.calculate_obv()
             
-            logger.info("Successfully calculated all technical indicators")
+            logger.info("Successfully calculated intraday technical indicators")
             
             return self.indicators
             
@@ -132,7 +133,7 @@ class TechnicalIndicators:
     
     def analyze_trend(self) -> Dict:
         """
-        Analyze current trend using EMA crossovers and price position.
+        Analyze current trend using EMA crossovers (INTRADAY optimized).
         
         Returns:
             Dictionary with trend analysis
@@ -143,21 +144,21 @@ class TechnicalIndicators:
         latest_idx = -1
         
         current_price = self.df['close'].iloc[latest_idx]
+        ema_5 = self.indicators['ema_5'].iloc[latest_idx]
+        ema_10 = self.indicators['ema_10'].iloc[latest_idx]
         ema_20 = self.indicators['ema_20'].iloc[latest_idx]
-        ema_50 = self.indicators['ema_50'].iloc[latest_idx]
-        ema_200 = self.indicators['ema_200'].iloc[latest_idx]
         
-        # Determine trend
-        if ema_20 > ema_50 > ema_200 and current_price > ema_20:
+        # Determine trend for INTRADAY (using 5, 10, 20 EMAs)
+        if ema_5 > ema_10 > ema_20 and current_price > ema_5:
             trend = "STRONG_UPTREND"
             trend_score = 1.0
-        elif ema_20 > ema_50 > ema_200:
+        elif ema_5 > ema_10 > ema_20:
             trend = "UPTREND"
             trend_score = 0.75
-        elif ema_20 < ema_50 < ema_200 and current_price < ema_20:
+        elif ema_5 < ema_10 < ema_20 and current_price < ema_5:
             trend = "STRONG_DOWNTREND"
             trend_score = -1.0
-        elif ema_20 < ema_50 < ema_200:
+        elif ema_5 < ema_10 < ema_20:
             trend = "DOWNTREND"
             trend_score = -0.75
         else:
@@ -168,12 +169,12 @@ class TechnicalIndicators:
             'trend': trend,
             'trend_score': trend_score,
             'current_price': current_price,
+            'ema_5': ema_5,
+            'ema_10': ema_10,
             'ema_20': ema_20,
-            'ema_50': ema_50,
-            'ema_200': ema_200,
+            'price_above_ema5': current_price > ema_5,
+            'price_above_ema10': current_price > ema_10,
             'price_above_ema20': current_price > ema_20,
-            'price_above_ema50': current_price > ema_50,
-            'price_above_ema200': current_price > ema_200,
         }
     
     def analyze_momentum(self) -> Dict:

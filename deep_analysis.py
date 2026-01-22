@@ -57,35 +57,35 @@ class DeepAnalysis:
         }
     
     def _validate_trend_consistency(self) -> Dict:
-        """Check if trend is consistent across multiple timeframes."""
+        """Check if trend is consistent across multiple timeframes (INTRADAY)."""
         print("  ✓ Validating trend consistency...")
         
         indicators = self.indicators
         latest_idx = -1
         
-        # Get trend signals
+        # Get trend signals (INTRADAY: using 5, 10, 20 EMAs)
+        ema_5 = indicators['ema_5'].iloc[latest_idx]
+        ema_10 = indicators['ema_10'].iloc[latest_idx]
         ema_20 = indicators['ema_20'].iloc[latest_idx]
-        ema_50 = indicators['ema_50'].iloc[latest_idx]
-        ema_200 = indicators['ema_200'].iloc[latest_idx]
         current = self.df['close'].iloc[latest_idx]
         
         # Check consistency
         signals = 0
         total_signals = 0
         
-        # EMA alignment
-        if current > ema_20 > ema_50 > ema_200:
+        # EMA alignment (intraday)
+        if current > ema_5 > ema_10 > ema_20:
             signals += 3
             alignment = "Perfect Uptrend Alignment"
-        elif current < ema_20 < ema_50 < ema_200:
+        elif current < ema_5 < ema_10 < ema_20:
             signals -= 3
             alignment = "Perfect Downtrend Alignment"
-        elif current > ema_20:
+        elif current > ema_5:
             signals += 1
-            alignment = "Price Above EMA20"
+            alignment = "Price Above EMA5"
         else:
             signals -= 1
-            alignment = "Price Below EMA20"
+            alignment = "Price Below EMA5"
         
         total_signals = 3
         consistency_score = (signals / total_signals + 1) / 2  # 0-1

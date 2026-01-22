@@ -16,6 +16,7 @@ source env_stock/bin/activate
 
 ## 📊 Run Analysis
 
+### Option 1: Command Line Analysis
 ```powershell
 # Analyze Apple (10 years)
 python main.py AAPL
@@ -30,6 +31,17 @@ python main.py TSLA 1y
 python main.py
 # Then enter ticker when prompted
 ```
+
+### Option 2: Dashboard UI (Recommended)
+```powershell
+streamlit run dashboard.py
+```
+**This will open an interactive web interface in your browser where you can:**
+- Enter stock tickers
+- View real-time charts and analysis
+- Compare multiple stocks
+- Export reports
+- See predictions with confidence scores
 
 ## 📈 What You Get
 

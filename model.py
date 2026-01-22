@@ -33,12 +33,12 @@ class PredictionModel:
         self.scaler = StandardScaler()
         self.feature_names = []
         
-    def prepare_features(self, lookback: int = 20) -> Tuple[pd.DataFrame, pd.Series]:
+    def prepare_features(self, lookback: int = 5) -> Tuple[pd.DataFrame, pd.Series]:
         """
-        Prepare features for ML model training.
+        Prepare features for ML model training (INTRADAY optimized).
         
         Args:
-            lookback: Number of bars for feature engineering
+            lookback: Number of bars for feature engineering (default 5 for intraday)
             
         Returns:
             Tuple of (features DataFrame, labels Series)
@@ -49,17 +49,17 @@ class PredictionModel:
         df['returns'] = df['close'].pct_change()
         df['high_low_ratio'] = (df['high'] - df['low']) / df['close']
         df['close_open_ratio'] = (df['close'] - df['open']) / df['open']
-        df['volume_ratio'] = df['volume'] / df['volume'].rolling(20).mean()
+        df['volume_ratio'] = df['volume'] / df['volume'].rolling(10).mean()
         
-        # Rolling features
-        df['returns_mean_20'] = df['returns'].rolling(20).mean()
-        df['returns_std_20'] = df['returns'].rolling(20).std()
-        df['price_sma_20'] = df['close'].rolling(20).mean()
-        df['price_sma_50'] = df['close'].rolling(50).mean()
+        # Shorter rolling windows for intraday
+        df['returns_mean_5'] = df['returns'].rolling(5).mean()
+        df['returns_std_5'] = df['returns'].rolling(5).std()
+        df['price_sma_5'] = df['close'].rolling(5).mean()
+        df['price_sma_10'] = df['close'].rolling(10).mean()
         
         # Add indicators
         indicator_columns = [
-            'ema_20', 'ema_50', 'ema_200',
+            'ema_5', 'ema_10', 'ema_20',
             'rsi', 'macd', 'macd_signal', 'macd_histogram',
             'bb_upper', 'bb_lower', 'bb_middle',
             'atr', 'obv'
@@ -75,8 +75,8 @@ class PredictionModel:
         # Select features
         feature_cols = [
             'returns', 'high_low_ratio', 'close_open_ratio', 'volume_ratio',
-            'returns_mean_20', 'returns_std_20',
-            'ema_20', 'ema_50', 'ema_200',
+            'returns_mean_5', 'returns_std_5',
+            'ema_5', 'ema_10', 'ema_20',
             'rsi', 'macd', 'macd_signal', 'macd_histogram',
             'bb_upper', 'bb_lower', 'atr', 'obv'
         ]
@@ -243,18 +243,18 @@ class PredictionModel:
         bearish_signals = 0
         total_signals = 0
         
-        # EMA Analysis
+        # EMA Analysis (INTRADAY: using 5, 10, 20 EMAs)
         try:
             current = self.df['close'].iloc[latest_idx]
+            ema_5 = indicators['ema_5'].iloc[latest_idx]
+            ema_10 = indicators['ema_10'].iloc[latest_idx]
             ema_20 = indicators['ema_20'].iloc[latest_idx]
-            ema_50 = indicators['ema_50'].iloc[latest_idx]
-            ema_200 = indicators['ema_200'].iloc[latest_idx]
             
-            if current > ema_20 > ema_50 > ema_200:
+            if current > ema_5 > ema_10 > ema_20:
                 bullish_signals += 3
-            elif current < ema_20 < ema_50 < ema_200:
+            elif current < ema_5 < ema_10 < ema_20:
                 bearish_signals += 3
-            elif current > ema_20:
+            elif current > ema_5:
                 bullish_signals += 1
             else:
                 bearish_signals += 1

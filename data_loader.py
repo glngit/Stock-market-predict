@@ -21,21 +21,29 @@ class StockDataLoader:
         self.data = {}
         self.stock_info = None
         
-    def fetch_data(self, period: str = "10y") -> Tuple[pd.DataFrame, bool]:
+    def fetch_data(self, period: str = "5d", interval: str = "1h") -> Tuple[pd.DataFrame, bool]:
         """
-        Fetch historical data for the stock.
+        Fetch historical data for the stock (INTRADAY TRADING).
         
         Args:
-            period: Time period (e.g., "5y", "10y", "max")
+            period: Time period for intraday (e.g., "5d", "1mo") - default 5 days
+            interval: Candle interval ("1m", "5m", "15m", "1h") - default 1 hour
             
         Returns:
             Tuple of (DataFrame, success_flag)
         """
         try:
-            logger.info(f"Fetching {period} of data for {self.ticker}...")
+            logger.info(f"Fetching {period} of {interval} candles for {self.ticker}...")
             
-            # Fetch data
-            df = yf.download(self.ticker, period=period, progress=False)
+            # For intraday data, yfinance has a 730-day limit
+            # If period is too large, automatically reduce it
+            original_period = period
+            if period in ["5y", "10y", "max"]:
+                logger.warning(f"Intraday data limited to 730 days max. Adjusting from {period} to 1y")
+                period = "1y"
+            
+            # Fetch data with intraday interval
+            df = yf.download(self.ticker, period=period, interval=interval, progress=False)
             
             if df.empty:
                 logger.error(f"No data found for ticker {self.ticker}")
@@ -68,8 +76,8 @@ class StockDataLoader:
             if len(df) < 100:
                 logger.warning(f"Limited data: only {len(df)} rows available")
             
-            self.data['daily'] = df
-            logger.info(f"Successfully loaded {len(df)} rows of data")
+            self.data['intraday'] = df
+            logger.info(f"Successfully loaded {len(df)} intraday candles (interval: {interval})")
             
             return df, True
             
@@ -79,72 +87,66 @@ class StockDataLoader:
     
     def get_multiframe_data(self) -> Dict[str, pd.DataFrame]:
         """
-        Create multi-timeframe data (daily, weekly, monthly).
+        Create multi-timeframe data for intraday (1h, 4h timeframes).
         
         Returns:
-            Dictionary with 'daily', 'weekly', 'monthly' DataFrames
+            Dictionary with intraday timeframes
         """
-        if 'daily' not in self.data or self.data['daily'].empty:
-            logger.error("Daily data not loaded. Call fetch_data() first.")
+        if 'intraday' not in self.data or self.data['intraday'].empty:
+            logger.error("Intraday data not loaded. Call fetch_data() first.")
             return {}
         
-        daily_df = self.data['daily'].copy()
+        intraday_df = self.data['intraday'].copy()
         
         try:
-            # Weekly resampling
-            weekly_df = daily_df.resample('W').agg({
-                'open': 'first',
-                'high': 'max',
-                'low': 'min',
-                'close': 'last',
-                'volume': 'sum'
-            }).dropna()
+            # For intraday, we mainly use the 1h timeframe
+            # If needed, resample to 4h
+            timeframes = {'1h': intraday_df}
             
-            # Monthly resampling
-            monthly_df = daily_df.resample('M').agg({
-                'open': 'first',
-                'high': 'max',
-                'low': 'min',
-                'close': 'last',
-                'volume': 'sum'
-            }).dropna()
+            if len(intraday_df) > 5:  # Only if enough data for 4h
+                four_h_df = intraday_df.resample('4H').agg({
+                    'open': 'first',
+                    'high': 'max',
+                    'low': 'min',
+                    'close': 'last',
+                    'volume': 'sum'
+                }).dropna()
+                timeframes['4h'] = four_h_df
             
-            self.data['weekly'] = weekly_df
-            self.data['monthly'] = monthly_df
+            self.data.update(timeframes)
             
-            logger.info(f"Created multi-timeframe data - Daily: {len(daily_df)}, "
-                       f"Weekly: {len(weekly_df)}, Monthly: {len(monthly_df)}")
+            logger.info(f"Created intraday multi-timeframe data - {len(timeframes)} timeframes")
             
-            return self.data
+            return timeframes
             
         except Exception as e:
             logger.error(f"Error creating multi-timeframe data: {str(e)}")
-            return {'daily': daily_df}
+            return {'1h': intraday_df}
     
     def get_latest_price(self) -> Optional[float]:
         """Get the latest closing price."""
-        if 'daily' in self.data and not self.data['daily'].empty:
-            return self.data['daily']['close'].iloc[-1]
+        if 'intraday' in self.data and not self.data['intraday'].empty:
+            return self.data['intraday']['close'].iloc[-1]
         return None
     
-    def get_data(self, timeframe: str = 'daily') -> Optional[pd.DataFrame]:
+    def get_data(self, timeframe: str = 'intraday') -> Optional[pd.DataFrame]:
         """Get data for specific timeframe."""
         return self.data.get(timeframe)
     
     def get_price_range(self, days: int = 252) -> Tuple[float, float]:
         """Get 1-year price range."""
-        if 'daily' not in self.data:
+        if 'intraday' not in self.data:
             return None, None
         
-        recent_data = self.data['daily'].tail(days)
+        recent_data = self.data['intraday'].tail(days)
         return recent_data['low'].min(), recent_data['high'].max()
     
     def get_volatility(self, period: int = 20) -> float:
         """Calculate historical volatility (annualized)."""
-        if 'daily' not in self.data or len(self.data['daily']) < period:
+        if 'intraday' not in self.data or len(self.data['intraday']) < period:
             return 0.0
         
-        returns = self.data['daily']['close'].pct_change()
+        returns = self.data['intraday']['close'].pct_change()
         daily_vol = returns.rolling(period).std().iloc[-1]
         annual_vol = daily_vol * (252 ** 0.5)  # Annualize
         

@@ -30,40 +30,40 @@ class RiskManager:
     def calculate_stop_loss_and_targets(
         self, 
         direction: str, 
-        risk_percent: float = 2.0,
-        min_reward_risk_ratio: float = 2.0
+        risk_percent: float = 1.0,
+        min_reward_risk_ratio: float = 1.5
     ) -> Dict:
         """
-        Calculate stop-loss and profit targets based on ATR and risk-reward ratio.
+        Calculate stop-loss and profit targets for INTRADAY trading.
         
         Args:
             direction: 'BULLISH' or 'BEARISH'
-            risk_percent: Max risk percentage per trade (default 2%)
-            min_reward_risk_ratio: Minimum reward-to-risk ratio (default 2:1)
+            risk_percent: Max risk percentage per trade (default 1% - tighter for intraday)
+            min_reward_risk_ratio: Minimum reward-to-risk ratio (default 1.5:1 for quick scalps)
             
         Returns:
             Dictionary with stop-loss and target levels
         """
         
         if direction == 'BULLISH':
-            # For long trades: stop below recent support, use ATR * 1.5
-            stop_loss = self.current_price - (self.atr * 1.5)
+            # For intraday long: tighter ATR multiplier (1.0 instead of 1.5)
+            stop_loss = self.current_price - (self.atr * 1.0)
             risk_distance = self.current_price - stop_loss
             
-            # Calculate targets (2:1 and 3:1 reward-risk)
+            # Quick profit targets for intraday
             target_1 = self.current_price + (risk_distance * min_reward_risk_ratio)
-            target_2 = self.current_price + (risk_distance * (min_reward_risk_ratio + 1.0))
+            target_2 = self.current_price + (risk_distance * (min_reward_risk_ratio + 0.5))
             
             direction_label = "LONG"
             
         else:  # BEARISH
-            # For short trades: stop above recent resistance, use ATR * 1.5
-            stop_loss = self.current_price + (self.atr * 1.5)
+            # For intraday short: tighter ATR multiplier
+            stop_loss = self.current_price + (self.atr * 1.0)
             risk_distance = stop_loss - self.current_price
             
-            # Calculate targets (2:1 and 3:1 reward-risk)
+            # Quick profit targets for intraday
             target_1 = self.current_price - (risk_distance * min_reward_risk_ratio)
-            target_2 = self.current_price - (risk_distance * (min_reward_risk_ratio + 1.0))
+            target_2 = self.current_price - (risk_distance * (min_reward_risk_ratio + 0.5))
             
             direction_label = "SHORT"
         
